@@ -7,9 +7,6 @@ on:
     paths:
       - server.json
 
-permissions:
-  contents: read
-
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -18,14 +15,23 @@ jobs:
       id-token: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
       - name: Install mcp-publisher
         run: |
-          curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
-          sudo mv mcp-publisher /usr/local/bin/
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          install_dir="${RUNNER_TEMP}/mcp-publisher"
+          mkdir -p "$install_dir"
+          cd "$install_dir"
+          curl --fail --silent --show-error --location \
+            "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.42/${archive}" \
+            --output "$archive"
+          printf '%s  %s\n' 'f4d61a0bff64fb829bb9be5baaa09e9d1fa3f63ada3f25d2017ce3a4109ba694' "$archive" | sha256sum --check
+          tar -xzf "$archive" mcp-publisher
+          echo "$install_dir" >> "$GITHUB_PATH"
 
       - name: Authenticate with GitHub OIDC
         run: mcp-publisher login github
